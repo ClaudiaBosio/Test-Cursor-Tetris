@@ -13,6 +13,50 @@
       background: #1a1b26;
       color: #c0caf5;
     }
+    .hidden { display: none !important; }
+    .landing {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(122, 162, 247, 0.25), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 50%, rgba(247, 118, 142, 0.08), transparent),
+        #1a1b26;
+    }
+    .landing-inner {
+      max-width: 34rem;
+      text-align: center;
+    }
+    .landing h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #c0caf5 0%, #7aa2f7 45%, #bb9af7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .landing .lead {
+      margin: 0 0 1rem;
+      font-size: 1.125rem;
+      line-height: 1.55;
+      color: #c0caf5;
+    }
+    .landing .body {
+      margin: 0 0 1.75rem;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #a9b1d6;
+    }
+    .landing .play {
+      font-size: 1.05rem;
+      padding: 0.75rem 2.25rem;
+      border-radius: 999px;
+      box-shadow: 0 4px 24px rgba(122, 162, 247, 0.35);
+    }
     .wrap {
       min-height: 100%;
       display: flex;
@@ -93,7 +137,19 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="landing" id="landing">
+    <div class="landing-inner">
+      <h1>Tetris</h1>
+      <p class="lead">
+        There is something quietly wonderful about fitting falling shapes into a calm grid: each placement feels like a small win, and the rhythm keeps you in the flow.
+      </p>
+      <p class="body">
+        Tetris is easy to learn and endlessly rewarding—whether you play for a focused minute or a long streak of clears. Clear lines, ride the tempo, and enjoy the satisfaction of a neat stack and a higher score.
+      </p>
+      <button type="button" class="play" id="playBtn">Play</button>
+    </div>
+  </div>
+  <div class="wrap hidden" id="gameScreen">
     <h1>Tetris</h1>
     <div class="panel">
       <canvas id="game" width="240" height="480" aria-label="Tetris playfield"></canvas>
@@ -129,6 +185,9 @@
   const elLines = document.getElementById('lines');
   const elLevel = document.getElementById('level');
   const btnRestart = document.getElementById('restart');
+  const landing = document.getElementById('landing');
+  const gameScreen = document.getElementById('gameScreen');
+  const btnPlay = document.getElementById('playBtn');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayMsg = document.getElementById('overlayMsg');
@@ -233,6 +292,7 @@
   let dropMs;
   let dropAcc;
   let lastTs;
+  let playing = false;
 
   function emptyBoard() {
     return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -320,7 +380,7 @@
   }
 
   function tickGravity(dt) {
-    if (gameOver || !piece) return;
+    if (!playing || gameOver || !piece) return;
     dropAcc += dt;
     while (dropAcc >= dropMs) {
       dropAcc -= dropMs;
@@ -368,6 +428,7 @@
   }
 
   function reset() {
+    playing = true;
     board = emptyBoard();
     score = 0;
     linesCleared = 0;
@@ -382,6 +443,17 @@
     lastTs = performance.now();
   }
 
+  function prepareIdleBoard() {
+    board = emptyBoard();
+    score = 0;
+    linesCleared = 0;
+    level = 1;
+    piece = null;
+    gameOver = false;
+    dropAcc = 0;
+    updateHud();
+  }
+
   function loop(ts) {
     const dt = Math.min(ts - lastTs, 100);
     lastTs = ts;
@@ -392,6 +464,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    if (!playing) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key))
       e.preventDefault();
     if (gameOver) {
@@ -410,8 +483,14 @@
 
   btnRestart.addEventListener('click', reset);
   btnOverlayRestart.addEventListener('click', reset);
+  btnPlay.addEventListener('click', () => {
+    landing.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    reset();
+  });
 
-  reset();
+  prepareIdleBoard();
+  lastTs = performance.now();
   requestAnimationFrame(loop);
 })();
   </script>
